@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>Saving Tracker 365</title>
+<style>
+:root{--teal:#0f766e;--dark:#134e4a;--bg:#f3f7f6;--muted:#64748b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:system-ui,"Noto Sans Devanagari",sans-serif;color:#142b2a}
+header{background:linear-gradient(135deg,#0f766e,#115e59);color:white;padding:26px 18px 30px;border-radius:0 0 24px 24px}
+header h1{margin:0;font-size:25px}header p{margin:6px 0 0;color:#d9f3ef;font-size:14px}
+main{max-width:760px;margin:auto;padding:16px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:-12px}
+.stat{background:white;padding:16px;border-radius:16px;box-shadow:0 4px 16px #0f766e12}
+.stat small{color:var(--muted)}.stat strong{display:block;font-size:22px;margin-top:5px;color:var(--dark)}
+.progress{height:9px;background:#dbe8e5;border-radius:20px;overflow:hidden;margin-top:12px}.bar{height:100%;width:0;background:#14b8a6;transition:width .2s}
+.panel{background:white;border-radius:16px;padding:16px;margin-top:14px;box-shadow:0 3px 14px #0f766e0c}
+h2{font-size:17px;margin:0 0 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+input{min-width:0;flex:1;padding:12px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px}
+button{border:0;border-radius:10px;padding:12px 15px;background:var(--teal);color:white;font-weight:650;font-size:14px}
+button.secondary{background:#e2efed;color:#14534e}button.danger{background:#fee2e2;color:#991b1b}
+.hint{font-size:12px;color:var(--muted);line-height:1.5;margin:9px 0 0}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.cell{background:#f8fafc;border:1px solid #dbe5e3;color:#24413e;border-radius:9px;padding:10px 2px;font-size:13px;font-weight:650}
+.cell.done{background:#ccfbf1;border-color:#0f766e;color:#115e59}
+.cell.done:before{content:"✓ ";font-weight:900}
+.history{display:grid;gap:8px}.item{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid #edf2f1;font-size:14px}
+.item:last-child{border:0}.amount{font-weight:700}.deposit{color:#0f766e}.withdraw{color:#b91c1c}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:22px 8px}
+@media(min-width:560px){.grid{grid-template-columns:repeat(8,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><h1>Saving Tracker 365</h1><p>अपनी बचत, अपनी गति से — कोई क्रम ज़रूरी नहीं</p></header>
+<main>
+<section class="stats">
+ <div class="stat"><small>अभी की बचत</small><strong id="balance">₹0</strong></div>
+ <div class="stat"><small>लक्ष्य</small><strong>₹66,795</strong><div class="progress"><div class="bar" id="bar"></div></div></div>
+</section>
+<section class="panel">
+ <h2>नकद जमा करें</h2>
+ <div class="row"><input id="depositAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="राशि लिखें (₹)"><button id="depositBtn">जमा जोड़ें</button></div>
+ <p class="hint">आप किसी भी दिन कोई भी राशि जमा कर सकते हैं। जमा राशि अपने आप कुल बचत में जुड़ जाएगी।</p>
+</section>
+<section class="panel">
+ <h2>चार्ट से राशि चुनें</h2>
+ <p class="hint">किसी भी राशि के बॉक्स पर टैप करें। हरा बॉक्स जमा दिखाता है। दोबारा टैप करने पर उस बॉक्स की एंट्री हटेगी।</p>
+ <div class="grid" id="grid"></div>
+</section>
+<section class="panel">
+ <h2>बचत से नकद निकालें</h2>
+ <div class="row"><input id="withdrawAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="निकालने की राशि (₹)"><button class="secondary" id="withdrawBtn">निकासी दर्ज करें</button></div>
+ <p class="hint">यह केवल ऐप में हिसाब घटाएगा; आपके बैंक या UPI से कोई पैसा नहीं कटेगा।</p>
+</section>
+<section class="panel">
+ <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">लेन-देन का इतिहास</h2><button class="secondary" id="exportBtn">बैकअप डाउनलोड</button></div>
+ <div class="history" id="history" style="margin-top:10px"><p class="hint">अभी कोई लेन-देन नहीं है।</p></div>
+</section>
+<footer>आपका रिकॉर्ड इसी डिवाइस में सेव रहता है। ऐप का डेटा/ब्राउज़र डेटा मिटाने पर रिकॉर्ड मिट सकता है। समय-समय पर बैकअप डाउनलोड करें।</footer>
+</main>
+<script>
+(()=> {
+ const KEY='saving-tracker-365-v1';
+ let state={balance:0,selected:[],history:[]};
+ try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved&&Array.isArray(saved.selected)&&Array.isArray(saved.history))state=saved}catch(e){}
+ const money=n=>'₹'+Number(n).toLocaleString('en-IN');
+ const save=()=>localStorage.setItem(KEY,JSON.stringify(state));
+ const grid=document.getElementById('grid');
+ for(let n=1;n<=365;n++){const b=document.createElement('button');b.className='cell';b.type='button';b.textContent='₹'+n;b.dataset.amount=n;b.addEventListener('click',()=>toggle(n));grid.appendChild(b)}
+ function addHistory(type,amount,note){state.history.unshift({type,amount,note,date:new Date().toLocaleString('hi-IN')})}
+ function toggle(n){const i=state.selected.indexOf(n);if(i>=0){state.selected.splice(i,1);state.balance-=n;addHistory('निकासी',n,'चार्ट बॉक्स हटाया')}else{state.selected.push(n);state.balance+=n;addHistory('जमा',n,'चार्ट बॉक्स चुना')}save();render()}
+ function deposit(){const input=document.getElementById('depositAmount');const n=Math.floor(Number(input.value));if(!Number.isSafeInteger(n)||n<1){alert('कृपया 1 रुपये या उससे अधिक की सही राशि लिखें।');return}state.balance+=n;addHistory('जमा',n,'नकद जमा');input.value='';save();render()}
+ function withdraw(){const input=document.getElementById('withdrawAmount');const n=Math.floor(Number(input.value));if(!Number.isSafeInteger(n)||n<1){alert('कृपया सही राशि लिखें।');return}if(n>state.balance){alert('निकासी की राशि आपकी मौजूदा बचत से अधिक है।');return}state.balance-=n;addHistory('निकासी',n,'नकद निकासी');input.value='';save();render()}
+ function render(){document.getElementById('balance').textContent=money(state.balance);document.getElementById('bar').style.width=Math.min(100,state.balance/66795*100)+'%';grid.querySelectorAll('.cell').forEach(b=>b.classList.toggle('done',state.selected.includes(Number(b.dataset.amount))));const h=document.getElementById('history');h.innerHTML='';if(!state.history.length){h.innerHTML='<p class="hint">अभी कोई लेन-देन नहीं है।</p>';return}state.history.slice(0,100).forEach(x=>{const d=document.createElement('div');d.className='item';const left=document.createElement('div');const title=document.createElement('div');title.textContent=x.type+' · '+x.note;const date=document.createElement('small');date.className='hint';date.textContent=x.date;left.append(title,date);const amt=document.createElement('span');amt.className='amount '+(x.type==='जमा'?'deposit':'withdraw');amt.textContent=(x.type==='जमा'?'+':'−')+money(x.amount);d.append(left,amt);h.append(d)})}
+ document.getElementById('depositBtn').addEventListener('click',deposit);
+ document.getElementById('withdrawBtn').addEventListener('click',withdraw);
+ document.getElementById('exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='saving-tracker-365-backup.json';a.click();URL.revokeObjectURL(a.href)});
+ render();
+})();
+</script>
+</body></html>
