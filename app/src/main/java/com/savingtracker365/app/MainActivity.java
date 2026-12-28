@@ -14,6 +14,8 @@ import android.os.Bundle;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebChromeClient;
+import android.view.View;
 
 import java.util.Calendar;
 
@@ -39,11 +41,15 @@ public class MainActivity extends Activity {
         scheduleReminder(19, 0, 7002);
 
         webView = new WebView(this);
+        webView.setFocusable(true);
+        webView.setFocusableInTouchMode(true);
+        webView.requestFocus(View.FOCUS_DOWN);
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         webView.addJavascriptInterface(new AppBridge(), "SavingApp");
         webView.setWebViewClient(new android.webkit.WebViewClient());
+        webView.setWebChromeClient(new WebChromeClient());
         setContentView(webView);
         webView.loadUrl("file:///android_asset/index.html");
     }

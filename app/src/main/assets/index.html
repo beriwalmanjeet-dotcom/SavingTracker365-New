@@ -102,18 +102,18 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:22px 8px}
  render();
 }
  function deleteHistory(x){
-  if(!x.note.startsWith('नकद जमा') && !x.note.startsWith('नकद निकासी'))return;
+  if(!String(x.note||'').startsWith('नकद जमा') && !String(x.note||'').startsWith('नकद निकासी'))return;
   const reason=prompt('यह एंट्री क्यों हटानी है? कारण लिखें:');
   if(reason===null || !reason.trim()){
    alert('हटाने के लिए कारण लिखना जरूरी है।');
    return;
   }
   const amount=Number(x.amount)||0;
-  if(x.note.startsWith('नकद जमा') && amount>state.balance){
+  if(String(x.note||'').startsWith('नकद जमा') && amount>state.balance){
    alert('मौजूदा बचत कम है। यह जमा एंट्री अभी नहीं हटाई जा सकती।');
    return;
   }
-  if(x.note.startsWith('नकद जमा'))state.balance-=amount;
+  if(String(x.note||'').startsWith('नकद जमा'))state.balance-=amount;
   else state.balance+=amount;
   state.history=state.history.filter(item=>item!==x);
   state.history.unshift({
@@ -153,7 +153,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:22px 8px}
    amt.className='amount '+(x.type==='जमा'?'deposit':'withdraw');
    amt.textContent=(x.type==='जमा'?'+':x.type==='निकासी'?'−':'')+money(x.amount);
    right.append(amt);
-   if(x.note.startsWith('नकद जमा')||x.note.startsWith('नकद निकासी')){
+   if(String(x.note||'').startsWith('नकद जमा')||String(x.note||'').startsWith('नकद निकासी')){
     const del=document.createElement('button');
     del.type='button';
     del.className='danger';
